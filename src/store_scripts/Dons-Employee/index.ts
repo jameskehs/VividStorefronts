@@ -89,6 +89,23 @@ function configureCheckoutAddress() {
   addressBox.addEventListener("input", updateContinueButton);
   addressBox.addEventListener("change", updateContinueButton);
   updateContinueButton();
+
+  const shippingOptionsCell = Array.from(
+    document.querySelectorAll<HTMLTableCellElement>("td.body"),
+  ).find(
+    (cell) =>
+      cell.querySelector(".h3")?.textContent?.trim() ===
+      "Shipping Address Options",
+  );
+
+  const message = Array.from(
+    shippingOptionsCell?.querySelectorAll("p") ?? [],
+  ).find((paragraph) => paragraph.textContent?.trim());
+
+  if (message) {
+    message.textContent =
+      "Use the Address Book to choose from a list of locations, then select the Continue button below.";
+  }
 }
 
 export function main() {
