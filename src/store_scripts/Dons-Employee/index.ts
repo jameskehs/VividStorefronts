@@ -19,22 +19,55 @@ function configureCheckoutAddress() {
     .querySelector<HTMLElement>(".address3Row")
     ?.style.setProperty("display", "none", "important");
 
-  // Gray out and lock text fields. Read-only fields are still submitted.
+  // Hide the Verify and Notification Email rows.
+  addressBox
+    .querySelector(".btnCheckAddress")
+    ?.closest("tr")
+    ?.style.setProperty("display", "none", "important");
+
+  addressBox
+    .querySelector("#custom_shipNotificationEmail")
+    ?.closest("tr")
+    ?.style.setProperty("display", "none", "important");
+
+  // Lock and gray text fields, except State.
   addressBox
     .querySelectorAll<HTMLInputElement>(
       '.checkoutBody input:not([type="hidden"]):not([type="checkbox"])',
     )
     .forEach((field) => {
+      if (field.name === "state") {
+        return;
+      }
+
       field.readOnly = true;
       field.style.backgroundColor = "#eee";
       field.style.color = "#777";
       field.style.borderColor = "#ccc";
     });
 
-  // Lock dropdowns while keeping their values in the form submission.
+  // Leave State editable. Sync its hidden input so the selected value submits.
+  // Lock other dropdowns and preserve their values with hidden inputs.
   addressBox
     .querySelectorAll<HTMLSelectElement>(".checkoutBody select")
     .forEach((field) => {
+      if (field.name === "state") {
+        const stateInput = addressBox.querySelector<HTMLInputElement>(
+          'input.regionInput[name="state"]',
+        );
+
+        const syncStateValue = () => {
+          if (stateInput) {
+            stateInput.value = field.value;
+          }
+        };
+
+        field.disabled = false;
+        field.addEventListener("change", syncStateValue);
+        syncStateValue();
+        return;
+      }
+
       let valueField = Array.from(
         addressBox.querySelectorAll<HTMLInputElement>("input"),
       ).find((input) => input.name === field.name);
@@ -68,28 +101,27 @@ function configureCheckoutAddress() {
     ".formValidationSubmit",
   );
 
-  if (!continueButton) {
-    return;
+  if (continueButton) {
+    const updateContinueButton = () => {
+      const requiredFields = addressBox.querySelectorAll<
+        HTMLInputElement | HTMLSelectElement
+      >(".required");
+
+      const isComplete = Array.from(requiredFields).every((field) =>
+        field.value.trim(),
+      );
+
+      continueButton.disabled = !isComplete;
+      continueButton.style.opacity = isComplete ? "1" : "0.45";
+      continueButton.style.cursor = isComplete ? "pointer" : "not-allowed";
+    };
+
+    addressBox.addEventListener("input", updateContinueButton);
+    addressBox.addEventListener("change", updateContinueButton);
+    updateContinueButton();
   }
 
-  const updateContinueButton = () => {
-    const requiredFields = addressBox.querySelectorAll<
-      HTMLInputElement | HTMLSelectElement
-    >(".required");
-
-    const isComplete = Array.from(requiredFields).every((field) =>
-      field.value.trim(),
-    );
-
-    continueButton.disabled = !isComplete;
-    continueButton.style.opacity = isComplete ? "1" : "0.45";
-    continueButton.style.cursor = isComplete ? "pointer" : "not-allowed";
-  };
-
-  addressBox.addEventListener("input", updateContinueButton);
-  addressBox.addEventListener("change", updateContinueButton);
-  updateContinueButton();
-
+  // Replace the Shipping Address Options message.
   const shippingOptionsCell = Array.from(
     document.querySelectorAll<HTMLTableCellElement>("td.body"),
   ).find(
